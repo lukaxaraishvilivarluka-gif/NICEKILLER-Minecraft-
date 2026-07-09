@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NICEKILLER — Minecraft სერვერი</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --void: #0b0e14;
+    --void-2: #10141d;
+    --panel: #171c26;
+    --panel-2: #1e2530;
+    --stone-line: #2a3140;
+    --grass: #5fa83b;
+    --grass-dark: #3f7226;
+    --grass-light: #8fd45f;
+    --dirt: #7a4a2b;
+    --diamond: #4fd8ea;
+    --gold: #f0c420;
+    --redstone: #d33b3b;
+    --text: #e9e7da;
+    --text-dim: #9aa2ad;
+    --text-faint: #616a78;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+
+  html{scroll-behavior:smooth;}
+
+  body{
+    background:var(--void);
+    color:var(--text);
+    font-family:'Manrope', sans-serif;
+    overflow-x:hidden;
+    image-rendering: pixelated;
+  }
+
+  ::selection{ background:var(--grass); color:var(--void); }
+
+  .pixel{ font-family:'Press Start 2P', monospace; }
+  .mono{ font-family:'VT323', monospace; }
+
+  a{ color:inherit; text-decoration:none; }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; }
+  }
+
+  /* ---------- background texture ---------- */
+  .bg-noise{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image:
+      linear-gradient(var(--void-2) 1px, transparent 1px),
+      linear-gradient(90deg, var(--void-2) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity:0.35;
+    mask-image: radial-gradient(ellipse at 50% 0%, black 0%, transparent 75%);
+  }
+
+  /* ---------- nav ---------- */
+  header{
+    position:fixed; top:0; left:0; right:0; z-index:50;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 32px;
+    background:rgba(11,14,20,0.75);
+    backdrop-filter: blur(8px);
+    border-bottom:1px solid var(--stone-line);
+  }
+  .logo{
+    display:flex; align-items:center; gap:10px;
+    font-size:14px; letter-spacing:1px;
+  }
+  .logo-cube{
+    width:20px; height:20px;
+    background:
+      linear-gradient(180deg, var(--grass-light) 0 6px, var(--grass) 6px 100%);
+    border:2px solid var(--void);
+    box-shadow: 2px 2px 0 var(--grass-dark), -2px 0 0 var(--dirt) inset;
+  }
+  nav ul{ display:flex; gap:28px; list-style:none; }
+  nav a{
+    font-size:13px; color:var(--text-dim);
+    padding-bottom:4px; border-bottom:2px solid transparent;
+    transition:.2s;
+  }
+  nav a:hover{ color:var(--grass-light); border-color:var(--grass); }
+  .nav-version{
+    font-family:'VT323', monospace; font-size:18px;
+    color:var(--gold); border:1px solid var(--gold);
+    padding:3px 10px;
+  }
+  .burger{ display:none; }
+
+  /* ---------- hero ---------- */
+  .hero{
+    position:relative; min-height:100vh;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:140px 20px 80px;
+    overflow:hidden;
+    background:
+      radial-gradient(ellipse 90% 60% at 50% 15%, rgba(95,168,59,0.14), transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(79,216,234,0.08), transparent 60%),
+      var(--void);
+  }
+
+  .voxel-field{
+    position:absolute; inset:0; z-index:0;
+    perspective: 900px;
+  }
+  .cube{
+    position:absolute;
+    width:64px; height:64px;
+    transform-style:preserve-3d;
+    animation: float 7s ease-in-out infinite;
+    opacity:0.85;
+  }
+  .cube .face{
+    position:absolute; width:64px; height:64px;
+  }
+  .cube .top{
+    background:linear-gradient(135deg, var(--grass-light), var(--grass));
+    transform: rotateX(90deg) translateZ(32px);
+  }
+  .cube .front{
+    background:linear-gradient(180deg, var(--grass-dark) 0 10px, var(--dirt) 10px 100%);
+    transform: translateZ(32px);
+  }
+  .cube .side{
+    background:linear-gradient(180deg, #2f5e1c 0 10px, #4d2f1a 10px 100%);
+    transform: rotateY(90deg) translateZ(32px);
+  }
+  .cube.c1{ top:12%; left:8%; animation-delay:0s; }
+  .cube.c2{ top:65%; left:14%; width:40px; height:40px; animation-delay:1.2s; }
+  .cube.c2 .face{ width:40px; height:40px; }
+  .cube.c2 .top{ transform:rotateX(90deg) translateZ(20px); }
+  .cube.c2 .front{ transform:translateZ(20px); }
+  .cube.c2 .side{ transform:rotateY(90deg) translateZ(20px); }
+  .cube.c3{ top:20%; right:10%; width:50px; height:50px; animation-delay:2.1s; }
+  .cube.c3 .face{ width:50px; height:50px; }
+  .cube.c3 .top{ transform:rotateX(90deg) translateZ(25px); }
+  .cube.c3 .front{ transform:translateZ(25px); }
+  .cube.c3 .side{ transform:rotateY(90deg) translateZ(25px); }
+  .cube.c4{ top:70%; right:16%; animation-delay:0.6s; }
+  .cube.diamond .top{ background:linear-gradient(135deg, #baf5fb, var(--diamond)); }
+  .cube.diamond .front{ background:linear-gradient(180deg, #2a8f99 0 10px, #14454c 10px 100%); }
+  .cube.diamond .side{ background:linear-gradient(180deg, #1d6b73 0 10px, #0d2f33 10px 100%); }
+
+  @keyframes float{
+    0%,100%{ transform: translateY(0) rotateY(0deg); }
+    50%{ transform: translateY(-24px) rotateY(20deg); }
+  }
+
+  .eyebrow{
+    position:relative; z-index:1;
+    font-family:'VT323', monospace; font-size:20px; letter-spacing:4px;
+    color:var(--diamond); text-transform:uppercase;
+    margin-bottom:18px;
+  }
+  .hero h1{
+    position:relative; z-index:1;
+    font-family:'Press Start 2P', monospace;
+    font-size: clamp(32px, 7vw, 68px);
+    line-height:1.3;
+    color:var(--text);
+    text-shadow: 4px 4px 0 var(--grass-dark), 8px 8px 0 rgba(0,0,0,0.4);
+    letter-spacing:2px;
+  }
+  .hero h1 span{ color:var(--grass-light); }
+  .hero p.lede{
+    position:relative; z-index:1;
+    max-width:560px; margin:26px auto 0;
+    color:var(--text-dim); font-size:16px; line-height:1.7;
+  }
+
+  /* IP box */
+  .ip-box{
+    position:relative; z-index:1;
+    margin-top:40px;
+    display:inline-flex; align-items:center; gap:0;
+    background:var(--panel);
+    border:2px solid var(--stone-line);
+    box-shadow: 6px 6px 0 rgba(0,0,0,0.5);
+  }
+  .ip-box .ip-label{
+    font-family:'VT323', monospace; font-size:15px;
+    color:var(--text-faint); padding:0 16px;
+    letter-spacing:2px; text-transform:uppercase;
+  }
+  .ip-box .ip-value{
+    font-family:'VT323', monospace; font-size:26px;
+    color:var(--grass-light);
+    padding:14px 18px;
+    border-left:2px solid var(--stone-line);
+    border-right:2px solid var(--stone-line);
+    background:var(--void-2);
+  }
+  .copy-btn{
+    font-family:'Press Start 2P', monospace;
+    font-size:11px;
+    color:var(--void);
+    background:var(--grass);
+    border:none;
+    padding:0 20px;
+    height:100%;
+    cursor:pointer;
+    transition:.15s;
+  }
+  .copy-btn:hover{ background:var(--grass-light); }
+  .copy-btn:active{ transform:translateY(2px); }
+  .copy-btn.copied{ background:var(--diamond); }
+
+  .hero-badges{
+    position:relative; z-index:1;
+    display:flex; gap:14px; margin-top:22px; flex-wrap:wrap; justify-content:center;
+  }
+  .badge{
+    font-family:'VT323', monospace; font-size:16px;
+    color:var(--gold); border:1px solid rgba(240,196,32,0.4);
+    padding:5px 14px; letter-spacing:1px;
+    background:rgba(240,196,32,0.06);
+  }
+  .badge.online::before{
+    content:''; display:inline-block; width:8px; height:8px;
+    background:var(--grass-light); margin-right:8px; border-radius:50%;
+    box-shadow:0 0 8px var(--grass-light);
+  }
+  .badge.online{ color:var(--grass-light); border-color:rgba(95,168,59,0.4); background:rgba(95,168,59,0.06); }
+
+  .scroll-cue{
+    position:absolute; bottom:28px; left:50%; transform:translateX(-50%);
+    font-family:'VT323', monospace; font-size:14px; color:var(--text-faint);
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    animation:bob 2s ease-in-out infinite;
+    z-index:1;
+  }
+  .scroll-cue .arrow{ width:10px; height:10px; border-right:2px solid var(--text-faint); border-bottom:2px solid var(--text-faint); transform:rotate(45deg); }
+  @keyframes bob{ 0%,100%{ transform:translate(-50%,0);} 50%{ transform:translate(-50%,6px);} }
+
+  /* ---------- section shell ---------- */
+  section{ position:relative; z-index:1; padding:110px 24px; max-width:1180px; margin:0 auto; }
+  .section-head{ text-align:center; margin-bottom:56px; }
+  .section-head .eyebrow{ margin-bottom:14px; }
+  .section-head h2{
+    font-family:'Press Start 2P', monospace;
+    font-size:clamp(20px, 3.4vw, 32px);
+    line-height:1.6;
+  }
+  .section-head p{ color:var(--text-dim); max-width:520px; margin:16px auto 0; line-height:1.7; }
+
+  /* ---------- features ---------- */
+  .features-grid{
+    display:grid; grid-template-columns:repeat(auto-fit, minmax(240px,1fr));
+    gap:2px; background:var(--stone-line);
+    border:2px solid var(--stone-line);
+  }
+  .feature-card{
+    background:var(--panel);
+    padding:32px 26px;
+    transition:.2s;
+  }
+  .feature-card:hover{ background:var(--panel-2); }
+  .feature-icon{
+    width:36px; height:36px; margin-bottom:20px;
+    position:relative;
+  }
+  .feature-icon .cube-flat{
+    width:100%; height:100%;
+    background:linear-gradient(135deg, var(--grass-light), var(--grass));
+    box-shadow: 3px 3px 0 var(--grass-dark);
+  }
+  .feature-icon.diamond .cube-flat{ background:linear-gradient(135deg,#baf5fb,var(--diamond)); box-shadow:3px 3px 0 #1d6b73; }
+  .feature-icon.gold .cube-flat{ background:linear-gradient(135deg,#fbe58a,var(--gold)); box-shadow:3px 3px 0 #a17f0f; }
+  .feature-icon.redstone .cube-flat{ background:linear-gradient(135deg,#ef8f8f,var(--redstone)); box-shadow:3px 3px 0 #8a2323; }
+  .feature-card h3{ font-size:17px; margin-bottom:10px; letter-spacing:.3px; }
+  .feature-card p{ color:var(--text-dim); font-size:14px; line-height:1.7; }
+
+  /* ---------- steps ---------- */
+  .steps{
+    display:grid; grid-template-columns:repeat(auto-fit, minmax(220px,1fr));
+    gap:28px;
+  }
+  .step{ position:relative; padding-left:8px; }
+  .step .num{
+    font-family:'Press Start 2P', monospace;
+    font-size:28px; color:var(--grass-dark);
+    -webkit-text-stroke: 1px var(--grass);
+    display:block; margin-bottom:16px;
+  }
+  .step h4{ font-size:16px; margin-bottom:8px; }
+  .step p{ color:var(--text-dim); font-size:14px; line-height:1.7; }
+  .step-line{
+    position:absolute; top:16px; left:-14px; width:2px; height:calc(100% + 12px);
+    background:var(--stone-line);
+  }
+  .step:first-child .step-line{ display:none; }
+
+  /* ---------- rules ---------- */
+  .rules-panel{
+    background:var(--panel);
+    border:2px solid var(--stone-line);
+    box-shadow:8px 8px 0 rgba(0,0,0,0.4);
+    padding:8px;
+  }
+  .rules-panel-inner{ border:1px dashed var(--stone-line); padding:36px; }
+  .rules-list{ list-style:none; display:grid; gap:16px; }
+  .rules-list li{
+    display:flex; gap:14px; align-items:flex-start;
+    font-size:15px; color:var(--text-dim); line-height:1.7;
+  }
+  .rules-list li::before{
+    content:''; flex:0 0 10px; height:10px; margin-top:6px;
+    background:var(--redstone);
+  }
+  .rules-list li b{ color:var(--text); font-weight:700; }
+
+  /* ---------- footer / cta ---------- */
+  footer{
+    position:relative; z-index:1;
+    border-top:1px solid var(--stone-line);
+    padding:70px 24px 40px;
+    text-align:center;
+  }
+  footer .logo{ justify-content:center; margin-bottom:22px; }
+  footer .ip-repeat{
+    font-family:'VT323', monospace; font-size:20px; color:var(--grass-light);
+    margin-bottom:26px;
+  }
+  .footer-links{ display:flex; gap:26px; justify-content:center; margin-bottom:30px; flex-wrap:wrap; }
+  .footer-links a{ color:var(--text-dim); font-size:14px; border-bottom:1px solid transparent; }
+  .footer-links a:hover{ color:var(--diamond); border-color:var(--diamond); }
+  footer .copy{ color:var(--text-faint); font-size:12px; letter-spacing:.5px; }
+
+  @media (max-width:720px){
+    nav ul{ display:none; }
+    header{ padding:14px 18px; }
+    .ip-box{ flex-direction:column; }
+    .ip-box .ip-value{ border-left:none; border-right:none; border-top:2px solid var(--stone-line); border-bottom:2px solid var(--stone-line); }
+    .copy-btn{ width:100%; padding:14px 0; }
+    section{ padding:80px 18px; }
+  }
+
+  :focus-visible{ outline:2px solid var(--diamond); outline-offset:3px; }
+</style>
+</head>
+<body>
+
+<div class="bg-noise"></div>
+
+<header>
+  <div class="logo pixel"><span class="logo-cube"></span>NICEKILLER</div>
+  <nav>
+    <ul>
+      <li><a href="#home">მთავარი</a></li>
+      <li><a href="#features">შესაძლებლობები</a></li>
+      <li><a href="#join">დაწყება</a></li>
+      <li><a href="#rules">წესები</a></li>
+    </ul>
+  </nav>
+  <div class="nav-version">v1.21.6</div>
+</header>
+
+<main>
+  <section class="hero" id="home">
+    <div class="voxel-field" aria-hidden="true">
+      <div class="cube c1"><div class="face top"></div><div class="face front"></div><div class="face side"></div></div>
+      <div class="cube c2"><div class="face top"></div><div class="face front"></div><div class="face side"></div></div>
+      <div class="cube c3 diamond"><div class="face top"></div><div class="face front"></div><div class="face side"></div></div>
+      <div class="cube c4"><div class="face top"></div><div class="face front"></div><div class="face side"></div></div>
+    </div>
+
+    <div class="eyebrow mono">SURVIVAL • PVP • MINECRAFT: JAVA & BEDROCK</div>
+    <h1>NICE<span>KILLER</span></h1>
+    <p class="lede">სერვერი, სადაც ყოველი ბლოკი ბრძოლის ველია. აშენე, გადარჩი და დაამტკიცე, ვინ ბატონობს ამ სამყაროში — მეგობრებთან ერთად ან მარტო.</p>
+
+    <div class="ip-box">
+      <span class="ip-label">SERVER IP</span>
+      <span class="ip-value" id="ip-text">IPNicekiller96RL.aternos.me</span>
+      <button class="copy-btn" id="copy-btn">დააკოპირე</button>
+    </div>
+
+    <div class="hero-badges">
+      <span class="badge online">სერვერი აქტიურია</span>
+      <span class="badge">Java Edition 1.21.6</span>
+      <span class="badge">Aternos Hosting</span>
+    </div>
+
+    <a href="#features" class="scroll-cue mono"><span>ჩამოსქროლე</span><span class="arrow"></span></a>
+  </section>
+
+  <section id="features">
+    <div class="section-head">
+      <div class="eyebrow mono">რას შესთავაზებ შენს თავს</div>
+      <h2>რატომ NICEKILLER</h2>
+      <p>ყოველი ფუნქცია აგებულია იმისთვის, რომ შენი დრო სერვერზე დარჩეს საინტერესო — პირველი წუთიდან ბოლომდე.</p>
+    </div>
+
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon"><div class="cube-flat"></div></div>
+        <h3>სუფთა Survival</h3>
+        <p>კლასიკური გადარჩენის რეჟიმი, ბალანსირებული რესურსებით — გრაინდი, მაგრამ სამართლიანი.</p>
+      </div>
+      <div class="feature-icon-wrap feature-card">
+        <div class="feature-icon redstone"><div class="cube-flat"></div></div>
+        <h3>PvP არენები</h3>
+        <p>სპეციალურად აშენებული ბრძოლის ზონები, სადაც სილაპარაკეს მხოლოდ სკილი წყვეტს.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon gold"><div class="cube-flat"></div></div>
+        <h3>ეკონომიკა და მაღაზიები</h3>
+        <p>ივაჭრე სხვა მოთამაშეებთან, ააშენე შენი ბიზნესი და გახდი სერვერის ყველაზე მდიდარი მოთამაშე.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon diamond"><div class="cube-flat"></div></div>
+        <h3>ანტი-ჩიტი დაცვა</h3>
+        <p>აქტიური მონიტორინგი უზრუნველყოფს სამართლიან თამაშს ყველასთვის, ყოველგვარი გვერდის ავლის გარეშე.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon"><div class="cube-flat"></div></div>
+        <h3>ყოველკვირეული ივენთები</h3>
+        <p>ტურნირები, საგანძურის ძებნა და სეზონური ღონისძიებები საზოგადოებისთვის.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon redstone"><div class="cube-flat"></div></div>
+        <h3>აქტიური ადმინისტრაცია</h3>
+        <p>გუნდი, რომელიც რეალურად რეაგირებს — პრობლემები არ ჩერდება უპასუხოდ.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="join">
+    <div class="section-head">
+      <div class="eyebrow mono">ᲨᲔᲖᲔᲗ 60 ᲬᲐᲛᲨᲘ</div>
+      <h2>როგორ დავუკავშირდე</h2>
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <span class="num pixel">01</span>
+        <h4>გახსენი Minecraft</h4>
+        <p>დარწმუნდი, რომ გაქვს Java Edition, ვერსია 1.21.6.</p>
+      </div>
+      <div class="step">
+        <span class="step-line"></span>
+        <span class="num pixel">02</span>
+        <h4>დაამატე სერვერი</h4>
+        <p>Multiplayer → Add Server → ჩაწერე სახელი "NiceKiller".</p>
+      </div>
+      <div class="step">
+        <span class="step-line"></span>
+        <span class="num pixel">03</span>
+        <h4>ჩაწერე IP</h4>
+        <p><span class="mono" style="color:var(--grass-light); font-size:16px;">IPNicekiller96RL.aternos.me</span> — ზუსტად ისე, როგორც წერია.</p>
+      </div>
+      <div class="step">
+        <span class="step-line"></span>
+        <span class="num pixel">04</span>
+        <h4>Join Server</h4>
+        <p>დააჭირე შესვლას და დაიწყე შენი თავგადასავალი.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="rules">
+    <div class="section-head">
+      <div class="eyebrow mono">ᲗᲐᲛᲐᲨᲘ ᲧᲕᲔᲚᲐᲡᲗᲕᲘᲡ</div>
+      <h2>საბაზისო წესები</h2>
+    </div>
+
+    <div class="rules-panel">
+      <div class="rules-panel-inner">
+        <ul class="rules-list">
+          <li><b>პატივისცემა:</b> ტოქსიკურობა, შეურაცხყოფა და დისკრიმინაცია იკრძალება ჩატში.</li>
+          <li><b>ჩიტინგი აკრძალულია:</b> ნებისმიერი ტიპის ჰაკ-კლიენტი ან ექსპლოიტი — მყისიერი ბანი.</li>
+          <li><b>გრიფინგი:</b> სხვისი ნაგებობის განადგურება ან ქურდობა ითვლება წესდარღვევად.</li>
+          <li><b>რეკლამა:</b> სხვა სერვერების ან გარე რესურსების პრომოუშენი აკრძალულია.</li>
+          <li><b>ადმინის სიტყვა საბოლოოა:</b> დავის შემთხვევაში დაუკავშირდი მოდერაციას Discord-ზე.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="logo pixel"><span class="logo-cube"></span>NICEKILLER</div>
+  <div class="ip-repeat mono">IPNicekiller96RL.aternos.me · v1.21.6</div>
+  <div class="footer-links">
+    <a href="#home">მთავარი</a>
+    <a href="#features">შესაძლებლობები</a>
+    <a href="#join">დაწყება</a>
+    <a href="#rules">წესები</a>
+  </div>
+  <div class="copy">© NICEKILLER — ყველა უფლება დაცულია</div>
+</footer>
+
+<script>
+  const copyBtn = document.getElementById('copy-btn');
+  const ipText = document.getElementById('ip-text').textContent.trim();
+
+  copyBtn.addEventListener('click', async () => {
+    try{
+      await navigator.clipboard.writeText(ipText);
+    }catch(e){
+      const ta = document.createElement('textarea');
+      ta.value = ipText;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    const original = copyBtn.textContent;
+    copyBtn.textContent = 'დაკოპირდა!';
+    copyBtn.classList.add('copied');
+    setTimeout(() => {
+      copyBtn.textContent = original;
+      copyBtn.classList.remove('copied');
+    }, 1800);
+  });
+
+  // subtle reveal on scroll
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if(entry.isIntersecting){
+        entry.target.style.opacity = 1;
+        entry.target.style.transform = 'translateY(0)';
+      }
+    });
+  }, { threshold: 0.15 });
+
+  document.querySelectorAll('.feature-card, .step, .rules-panel').forEach(el => {
+    el.style.opacity = 0;
+    el.style.transform = 'translateY(24px)';
+    el.style.transition = 'opacity .6s ease, transform .6s ease';
+    observer.observe(el);
+  });
+</script>
+
+</body>
+</html>
